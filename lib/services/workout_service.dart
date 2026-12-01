@@ -1,0 +1,33 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../models/workout_model.dart';
+
+class WorkoutService {
+  Stream<List<WorkoutModel>> watchWorkouts(String userId) {
+    return FirebaseFirestore.instance
+        .collection('workouts')
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) {
+          final workouts = <WorkoutModel>[];
+
+          for (final document in snapshot.docs) {
+            final data = document.data();
+            workouts.add(
+              WorkoutModel(
+                id: document.id,
+                userId: data['userId'] as String,
+                exerciseName: data['exerciseName'] as String,
+                muscleGroup: data['muscleGroup'] as String,
+                sets: data['sets'] as int,
+                weight: (data['weight'] as num).toDouble(),
+                date: (data['date'] as Timestamp).toDate(),
+              ),
+            );
+          }
+
+          workouts.sort((first, second) => second.date.compareTo(first.date));
+          return workouts;
+        });
+  }
+}

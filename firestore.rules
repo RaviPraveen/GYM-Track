@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      function ownsProfile() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function validProfile() {
+        let profile = request.resource.data;
+        return profile.keys().hasAll(['uid', 'name', 'email'])
+          && profile.keys().hasOnly(['uid', 'name', 'email'])
+          && profile.uid == userId
+          && profile.name is string
+          && profile.name.size() > 0
+          && profile.email is string
+          && profile.email == request.auth.token.email;
+      }
+
+      allow get: if ownsProfile();
+      allow create, update: if ownsProfile() && validProfile();
+    }
+
+    match /workouts/{workoutId} {
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+    }
+  }
+}
