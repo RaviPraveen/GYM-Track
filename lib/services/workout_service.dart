@@ -3,6 +3,24 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/workout_model.dart';
 
 class WorkoutService {
+  Future<void> addWorkout({
+    required String userId,
+    required String exerciseName,
+    required String muscleGroup,
+    required int sets,
+    required double weight,
+    required DateTime date,
+  }) async {
+    await FirebaseFirestore.instance.collection('workouts').add({
+      'userId': userId,
+      'exerciseName': exerciseName,
+      'muscleGroup': muscleGroup,
+      'sets': sets,
+      'weight': weight,
+      'date': Timestamp.fromDate(date),
+    });
+  }
+
   Stream<List<WorkoutModel>> watchWorkouts(String userId) {
     return FirebaseFirestore.instance
         .collection('workouts')

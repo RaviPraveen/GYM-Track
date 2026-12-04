@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_text_field.dart';
 import 'register.dart';
+import '../widgets/app_message.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -47,28 +48,26 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  Future<void> _submitLoginForm() async {
-    final authController = context.read<AuthController>();
+ Future<void> _submitLoginForm() async {
+  final authController = context.read<AuthController>();
 
-    if (authController.isBusy || !_formKey.currentState!.validate()) {
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-
-    final errorMessage = await authController.signIn(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
-
-    if (!mounted || errorMessage == null) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(errorMessage)),
-    );
+  if (authController.isBusy || !_formKey.currentState!.validate()) {
+    return;
   }
+
+  FocusScope.of(context).unfocus();
+
+  final errorMessage = await authController.signIn(
+    email: _emailController.text.trim(),
+    password: _passwordController.text,
+  );
+
+  if (errorMessage == null) {
+    showAppMessage('Signed in successfully.');
+  } else if (mounted) {
+    showAppMessage(errorMessage, isError: true);
+  }
+}
 
   @override
   Widget build(BuildContext context) {

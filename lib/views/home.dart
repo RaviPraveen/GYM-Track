@@ -1,30 +1,180 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../controllers/workout_controller.dart';
+import '../widgets/app_message.dart';
+import '../widgets/bottom_navigation.dart';
+import '../widgets/summary_card.dart';
+import '../widgets/workout_card.dart';
+import 'add_workout.dart';
+import 'package:intl/intl.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  void _openAddWorkout(BuildContext context) {
+    final workouts = context.read<WorkoutController>();
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: workouts,
+          child: const AddWorkoutScreen(),
+        ),
+      ),
+    );
+  }
+
+  void _showPendingFeature(String feature) {
+    showAppMessage('$feature will be connected next.');
+  }
+
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF101010),
+    final workouts = context.watch<WorkoutController>();
+    final waitingForData = workouts.isLoading || workouts.errorMessage != null;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF101010),
+      bottomNavigationBar: AppBottomNavigation(
+        selectedIndex: 0,
+        onTap: (index) {
+          if (index == 1) {
+            _openAddWorkout(context);
+          } else {
+            _showPendingFeature('This tab');
+          }
+        },
+      ),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(24, 32, 24, 24),
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 38, 24, 24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              const Text(
                 'GymTrack',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 28,
+                  color: Color(0xFFF5F5F5),
+                  fontSize: 27,
+                  height: 32 / 27,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(height: 6),
-              Text(
+              const SizedBox(height: 7),
+              const Text(
                 'Good to see you!',
-                style: TextStyle(color: Color(0xFF9E9E9E)),
+                style: TextStyle(
+                  color: Color(0xFFA5A5A5),
+                  fontSize: 14,
+                  height: 16 / 14,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SummaryCard(
+                      title: 'Total workouts',
+                      value: waitingForData
+                          ? '—'
+                          : workouts.totalWorkouts.toString(),
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: SummaryCard(
+                      title: 'Total weight',
+                       value: waitingForData
+                          ? '—'
+                          : '${NumberFormat('0.##').format(workouts.totalWeight)} kg',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 25),
+              ElevatedButton(
+                onPressed: () => _openAddWorkout(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE4B84C),
+                  foregroundColor: const Color(0xFF101010),
+                  minimumSize: const Size(0, 52),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Add workout',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 34),
+              const Text(
+                'Recent workouts',
+                style: TextStyle(
+                  color: Color(0xFFF5F5F5),
+                  fontSize: 20,
+                  height: 23 / 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+              if (workouts.isLoading)
+                const SizedBox(
+                  height: 94,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: Color(0xFFE4B84C),
+                    ),
+                  ),
+                )
+              else if (workouts.errorMessage != null)
+                Text(
+                  workouts.errorMessage!,
+                  style: const TextStyle(color: Color(0xFFEF8B83)),
+                )
+              else if (workouts.recentWorkouts.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    'No workouts yet.',
+                    style: TextStyle(color: Color(0xFFA5A5A5)),
+                  ),
+                )
+              else
+                for (final workout in workouts.recentWorkouts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 13),
+                    child: WorkoutCard(
+                      key: ValueKey(workout.id),
+                      workout: workout,
+                      onEdit: () => _showPendingFeature('Edit workout'),
+                      onDelete: () => _showPendingFeature('Delete workout'),
+                    ),
+                  ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => _showPendingFeature('Workout history'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFE4B84C),
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: const Text(
+                    'View workout history',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

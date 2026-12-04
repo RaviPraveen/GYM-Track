@@ -23,8 +23,25 @@ service cloud.firestore {
     }
 
     match /workouts/{workoutId} {
+      function validWorkout() {
+        let workout = request.resource.data;
+        return workout.keys().hasOnly([
+            'userId', 'exerciseName', 'muscleGroup', 'sets', 'weight', 'date'
+          ])
+          && workout.userId == request.auth.uid
+          && workout.exerciseName is string
+          && workout.exerciseName.size() > 0
+          && workout.muscleGroup in ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms']
+          && workout.sets is int
+          && workout.sets > 0
+          && workout.weight is number
+          && workout.weight >= 0
+          && workout.date is timestamp;
+      }
+
       allow read: if request.auth != null
                   && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && validWorkout();
     }
   }
 }

@@ -2,11 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import 'controllers/auth_controller.dart';
 import 'firebase_options.dart';
 import 'views/home.dart';
 import 'views/login.dart';
+import 'controllers/workout_controller.dart';
+import 'package:toastification/toastification.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +19,10 @@ Future<void> main() async {
   runApp(
     ChangeNotifierProvider(
       create: (context) => AuthController(),
+       child: ToastificationWrapper(
       child: const MyApp(),
+
+    ),
     ),
   );
 }
@@ -48,11 +52,18 @@ class MyApp extends StatelessWidget {
             );
           }
 
-          if (snapshot.data == null) {
-            return const LoginScreen();
-          }
+         final user = snapshot.data;
 
-          return const HomeScreen();
+if (user == null) {
+  return const LoginScreen();
+}
+
+return ChangeNotifierProvider(
+  key: ValueKey(user.uid),
+  create: (context) => WorkoutController(userId: user.uid),
+  child: const HomeScreen(),
+);
+
         },
       ),
     );

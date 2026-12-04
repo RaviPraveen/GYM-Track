@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_text_field.dart';
+import '../widgets/app_message.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -64,34 +65,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  Future<void> _submitRegistrationForm() async {
-    final authController = context.read<AuthController>();
+ Future<void> _submitRegistrationForm() async {
+  final authController = context.read<AuthController>();
 
-    if (authController.isBusy || !_formKey.currentState!.validate()) {
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-
-    final errorMessage = await authController.register(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
-
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
-      return;
-    }
-
-    if (errorMessage == null) {
-      Navigator.of(context).pop();
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(errorMessage)),
-    );
+  if (authController.isBusy || !_formKey.currentState!.validate()) {
+    return;
   }
+
+  FocusScope.of(context).unfocus();
+
+  final errorMessage = await authController.register(
+    name: _nameController.text.trim(),
+    email: _emailController.text.trim(),
+    password: _passwordController.text,
+  );
+
+  if (errorMessage == null) {
+    showAppMessage('Account created successfully.');
+
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    }
+  } else if (mounted) {
+    showAppMessage(errorMessage, isError: true);
+  }
+}
 
   @override
   Widget build(BuildContext context) {

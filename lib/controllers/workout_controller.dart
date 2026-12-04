@@ -6,14 +6,17 @@ import '../models/workout_model.dart';
 import '../services/workout_service.dart';
 
 class WorkoutController extends ChangeNotifier {
+  static const muscleGroups = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms'];
   static const _recentWorkoutLimit = 2;
 
-  WorkoutController({required String userId}) {
-    _subscription = WorkoutService()
+  WorkoutController({required this.userId}) {
+    _subscription = _service
         .watchWorkouts(userId)
         .listen(_updateWorkouts, onError: _handleError);
   }
 
+  final String userId;
+  final _service = WorkoutService();
   late final StreamSubscription<List<WorkoutModel>> _subscription;
 
   List<WorkoutModel> _workouts = const [];
@@ -27,10 +30,35 @@ class WorkoutController extends ChangeNotifier {
   List<WorkoutModel> get recentWorkouts =>
       _workouts.take(_recentWorkoutLimit).toList();
 
+  Future<void> addWorkout({
+    required String exerciseName,
+    required String muscleGroup,
+    required int sets,
+    required double weight,
+    required DateTime date,
+  }) {
+    return _service.addWorkout(
+      userId: userId,
+      exerciseName: exerciseName.trim(),
+      muscleGroup: muscleGroup,
+      sets: sets,
+      weight: weight,
+      date: date,
+    );
+  }
+
   int get totalSets {
     int total = 0;
     for (final workout in _workouts) {
       total += workout.sets;
+    }
+    return total;
+  }
+
+  double get totalWeight {
+    double total = 0;
+    for (final workout in _workouts) {
+      total += workout.weight;
     }
     return total;
   }
