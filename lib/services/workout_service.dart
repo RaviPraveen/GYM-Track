@@ -21,6 +21,26 @@ class WorkoutService {
     });
   }
 
+  Future<void> updateWorkout(WorkoutModel workout) {
+    return FirebaseFirestore.instance
+        .collection('workouts')
+        .doc(workout.id)
+        .update({
+          'exerciseName': workout.exerciseName,
+          'muscleGroup': workout.muscleGroup,
+          'sets': workout.sets,
+          'weight': workout.weight,
+          'date': Timestamp.fromDate(workout.date),
+        });
+  }
+
+  Future<void> deleteWorkout(String workoutId) {
+    return FirebaseFirestore.instance
+        .collection('workouts')
+        .doc(workoutId)
+        .delete();
+  }
+
   Stream<List<WorkoutModel>> watchWorkouts(String userId) {
     return FirebaseFirestore.instance
         .collection('workouts')

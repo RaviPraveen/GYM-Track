@@ -47,6 +47,31 @@ class WorkoutController extends ChangeNotifier {
     );
   }
 
+  Future<void> updateWorkout({
+    required String workoutId,
+    required String exerciseName,
+    required String muscleGroup,
+    required int sets,
+    required double weight,
+    required DateTime date,
+  }) {
+    return _service.updateWorkout(
+      WorkoutModel(
+        id: workoutId,
+        userId: userId,
+        exerciseName: exerciseName.trim(),
+        muscleGroup: muscleGroup,
+        sets: sets,
+        weight: weight,
+        date: date,
+      ),
+    );
+  }
+
+  Future<void> deleteWorkout(String workoutId) {
+    return _service.deleteWorkout(workoutId);
+  }
+
   int get totalSets {
     int total = 0;
     for (final workout in _workouts) {

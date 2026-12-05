@@ -39,9 +39,14 @@ service cloud.firestore {
           && workout.date is timestamp;
       }
 
-      allow read: if request.auth != null
-                  && resource.data.userId == request.auth.uid;
+      function ownsWorkout() {
+        return request.auth != null && resource.data.userId == request.auth.uid;
+      }
+
+      allow read: if ownsWorkout();
       allow create: if request.auth != null && validWorkout();
+      allow update: if ownsWorkout() && validWorkout();
+      allow delete: if ownsWorkout();
     }
   }
 }

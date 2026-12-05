@@ -3,35 +3,65 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/workout_controller.dart';
+import '../models/workout_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/bottom_navigation.dart';
 
-class AddWorkoutScreen extends StatefulWidget {
+class AddWorkoutScreen extends StatelessWidget {
   const AddWorkoutScreen({super.key});
 
   @override
-  State<AddWorkoutScreen> createState() => _AddWorkoutScreenState();
+  Widget build(BuildContext context) {
+    return const WorkoutFormScreen();
+  }
 }
 
-class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
+class WorkoutFormScreen extends StatefulWidget {
+  const WorkoutFormScreen({super.key, this.workout});
+
+  final WorkoutModel? workout;
+
+  @override
+  State<WorkoutFormScreen> createState() => _WorkoutFormScreenState();
+}
+
+class _WorkoutFormScreenState extends State<WorkoutFormScreen> {
   static const _background = Color(0xFF101010);
-  static const _fieldColor = Color(0xFF1C1C1C);
   static const _gold = Color(0xFFE4B84C);
   static const _muted = Color(0xFFA5A5A5);
   static const _labelStyle = TextStyle(
     color: Colors.white,
     fontWeight: FontWeight.w600,
   );
+  static const _fieldColor = Color(0xFF1C1C1C);
 
   final _formKey = GlobalKey<FormState>();
-  final _exerciseController = TextEditingController();
-  final _setsController = TextEditingController();
-  final _weightController = TextEditingController();
 
+  late final TextEditingController _exerciseController;
+  late final TextEditingController _setsController;
+  late final TextEditingController _weightController;
+  late DateTime _workoutDate;
   String? _muscleGroup;
-  DateTime _workoutDate = DateUtils.dateOnly(DateTime.now());
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final workout = widget.workout;
+    final weight = workout?.weight.toString() ?? '';
+
+    _exerciseController = TextEditingController(text: workout?.exerciseName);
+    _setsController = TextEditingController(text: workout?.sets.toString());
+    _weightController = TextEditingController(
+      text: weight.endsWith('.0')
+          ? weight.substring(0, weight.length - 2)
+          : weight,
+    );
+    _muscleGroup = workout?.muscleGroup;
+    _workoutDate = workout?.date.toLocal() ?? DateUtils.dateOnly(DateTime.now());
+  }
 
   @override
   void dispose() {
@@ -41,12 +71,17 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     super.dispose();
   }
 
+  void _closeForm() {
+    Navigator.of(context).pop();
+  }
+
   Future<void> _chooseDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
     final pickedDate = await showDatePicker(
       context: context,
       initialDate: _workoutDate,
       firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
+      lastDate: _workoutDate.isAfter(today) ? _workoutDate : today,
       builder: (context, child) {
         return Theme(
           data: ThemeData(
@@ -61,36 +96,50 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     );
 
     if (!mounted || pickedDate == null) return;
-
     setState(() => _workoutDate = pickedDate);
   }
 
   Future<void> _saveWorkout() async {
     if (_saving || !_formKey.currentState!.validate()) return;
 
+    final controller = context.read<WorkoutController>();
+    final original = widget.workout;
+    final exerciseName = _exerciseController.text.trim();
+    final sets = int.parse(_setsController.text.trim());
+    final weight = double.parse(_weightController.text.trim());
+
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
 
     try {
-      await context.read<WorkoutController>().addWorkout(
-        exerciseName: _exerciseController.text.trim(),
-        muscleGroup: _muscleGroup!,
-        sets: int.parse(_setsController.text.trim()),
-        weight: double.parse(_weightController.text.trim()),
-        date: _workoutDate,
-      );
+      if (original == null) {
+        await controller.addWorkout(
+          exerciseName: exerciseName,
+          muscleGroup: _muscleGroup!,
+          sets: sets,
+          weight: weight,
+          date: _workoutDate,
+        );
+      } else {
+        await controller.updateWorkout(
+          workoutId: original.id,
+          exerciseName: exerciseName,
+          muscleGroup: _muscleGroup!,
+          sets: sets,
+          weight: weight,
+          date: _workoutDate,
+        );
+      }
     } catch (_) {
       if (!mounted) return;
-
       setState(() => _saving = false);
       showAppMessage('Could not save the workout. Try again.', isError: true);
       return;
     }
 
     if (!mounted) return;
-
-    Navigator.of(context).pop();
-    showAppMessage('Workout saved.');
+    _closeForm();
+    showAppMessage(original == null ? 'Workout saved.' : 'Workout updated.');
   }
 
   InputDecoration _fieldDecoration() {
@@ -114,21 +163,25 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final editing = widget.workout != null;
+    final buttonText = editing ? 'Update workout' : 'Save workout';
+
     return Scaffold(
       backgroundColor: _background,
-      bottomNavigationBar: AppBottomNavigation(
-        selectedIndex: 1,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.of(context).pop();
-            return;
-          }
-
-          showAppMessage('This tab will be connected next.');
-        },
-      ),
+      bottomNavigationBar: editing
+          ? null
+          : AppBottomNavigation(
+              selectedIndex: 1,
+              onTap: (index) {
+                if (index == 0) {
+                  _closeForm();
+                } else {
+                  showAppMessage('This tab will be connected next.');
+                }
+              },
+            ),
       body: SafeArea(
-        bottom: false,
+        bottom: editing,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 35, 24, 24),
           child: Form(
@@ -136,18 +189,41 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Add workout',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    if (editing) ...[
+                      IconButton(
+                        onPressed: _saving ? null : _closeForm,
+                        tooltip: 'Back',
+                        padding: EdgeInsets.zero,
+                        alignment: Alignment.centerLeft,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 38,
+                          height: 38,
+                        ),
+                        icon: Image.asset(
+                          'assets/images/arrow.png',
+                          width: 20,
+                          height: 20,
+                        ),
+                      ),
+                    ],
+                    Text(
+                      editing ? 'Edit workout' : 'Add workout',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 27,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Record your exercise details.',
-                  style: TextStyle(color: _muted),
+                Text(
+                  editing
+                      ? 'Update your exercise details.'
+                      : 'Record your exercise details.',
+                  style: const TextStyle(color: _muted),
                 ),
                 const SizedBox(height: 26),
                 AuthTextField(
@@ -175,12 +251,10 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                     'Select muscle group',
                     style: TextStyle(color: _muted),
                   ),
-                  items: WorkoutController.muscleGroups.map((group) {
-                    return DropdownMenuItem(
-                      value: group,
-                      child: Text(group),
-                    );
-                  }).toList(),
+                  items: [
+                    for (final group in WorkoutController.muscleGroups)
+                      DropdownMenuItem(value: group, child: Text(group)),
+                  ],
                   onChanged: (value) {
                     _muscleGroup = value;
                   },
@@ -237,8 +311,6 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _gold,
                     foregroundColor: _background,
-                    disabledBackgroundColor: _gold,
-                    disabledForegroundColor: Colors.black54,
                     minimumSize: const Size(0, 52),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -246,13 +318,34 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                     ),
                   ),
                   child: Text(
-                    _saving ? 'Saving…' : 'Save workout',
+                    _saving ? 'Saving…' : buttonText,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
+                if (editing) ...[
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    onPressed: _saving ? null : _closeForm,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 52),
+                      side: const BorderSide(color: Color(0xFF3C3C3C)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

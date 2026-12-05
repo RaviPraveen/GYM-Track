@@ -6,6 +6,8 @@ import '../widgets/app_message.dart';
 import '../widgets/bottom_navigation.dart';
 import '../widgets/workout_card.dart';
 import 'add_workout.dart';
+import 'edit_workout.dart';
+import '../widgets/delete_workout_dialog.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
@@ -168,8 +170,17 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                   child: WorkoutCard(
                     key: ValueKey(workout.id),
                     workout: workout,
-                    onEdit: () => showAppMessage('Edit workout coming next.'),
-                    onDelete: () => showAppMessage('Delete workout coming next.'),
+                    onEdit: () {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ChangeNotifierProvider.value(
+        value: controller,
+        child: EditWorkoutScreen(workout: workout),
+      ),
+    ),
+  );
+},
+                    onDelete: () => showDeleteWorkoutDialog(context, workout),
                   ),
                 ),
             ],

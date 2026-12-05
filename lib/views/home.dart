@@ -9,6 +9,8 @@ import '../widgets/summary_card.dart';
 import '../widgets/workout_card.dart';
 import 'add_workout.dart';
 import 'workout_history.dart';
+import 'edit_workout.dart';
+import '../widgets/delete_workout_dialog.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -157,8 +159,11 @@ class HomeScreen extends StatelessWidget {
                     child: WorkoutCard(
                       key: ValueKey(workout.id),
                       workout: workout,
-                      onEdit: () => _showPendingFeature('Edit workout'),
-                      onDelete: () => _showPendingFeature('Delete workout'),
+                      onEdit: () => _openWorkoutPage(
+  context,
+  EditWorkoutScreen(workout: workout),
+),
+                      onDelete: () => showDeleteWorkoutDialog(context, workout),
                     ),
                   ),
               const SizedBox(height: 4),
