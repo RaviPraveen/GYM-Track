@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/workout_controller.dart';
@@ -7,19 +8,19 @@ import '../widgets/bottom_navigation.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/workout_card.dart';
 import 'add_workout.dart';
-import 'package:intl/intl.dart';
+import 'workout_history.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  void _openAddWorkout(BuildContext context) {
+  void _openWorkoutPage(BuildContext context, Widget page) {
     final workouts = context.read<WorkoutController>();
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ChangeNotifierProvider.value(
           value: workouts,
-          child: const AddWorkoutScreen(),
+          child: page,
         ),
       ),
     );
@@ -33,6 +34,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final workouts = context.watch<WorkoutController>();
     final waitingForData = workouts.isLoading || workouts.errorMessage != null;
+    final totalWeight = NumberFormat('0.##').format(workouts.totalWeight);
 
     return Scaffold(
       backgroundColor: const Color(0xFF101010),
@@ -40,7 +42,9 @@ class HomeScreen extends StatelessWidget {
         selectedIndex: 0,
         onTap: (index) {
           if (index == 1) {
-            _openAddWorkout(context);
+            _openWorkoutPage(context, const AddWorkoutScreen());
+          } else if (index == 2) {
+            _openWorkoutPage(context, const WorkoutHistoryScreen());
           } else {
             _showPendingFeature('This tab');
           }
@@ -87,16 +91,15 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: SummaryCard(
                       title: 'Total weight',
-                       value: waitingForData
-                          ? '—'
-                          : '${NumberFormat('0.##').format(workouts.totalWeight)} kg',
+                      value: waitingForData ? '—' : '$totalWeight kg',
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 25),
               ElevatedButton(
-                onPressed: () => _openAddWorkout(context),
+                onPressed: () =>
+                    _openWorkoutPage(context, const AddWorkoutScreen()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE4B84C),
                   foregroundColor: const Color(0xFF101010),
@@ -162,7 +165,8 @@ class HomeScreen extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
-                  onPressed: () => _showPendingFeature('Workout history'),
+                  onPressed: () =>
+                      _openWorkoutPage(context, const WorkoutHistoryScreen()),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFE4B84C),
                     padding: EdgeInsets.zero,
