@@ -11,6 +11,7 @@ import 'add_workout.dart';
 import 'workout_history.dart';
 import 'edit_workout.dart';
 import '../widgets/delete_workout_dialog.dart';
+import 'bmi_calculator.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -42,15 +43,17 @@ class HomeScreen extends StatelessWidget {
       backgroundColor: const Color(0xFF101010),
       bottomNavigationBar: AppBottomNavigation(
         selectedIndex: 0,
-        onTap: (index) {
-          if (index == 1) {
-            _openWorkoutPage(context, const AddWorkoutScreen());
-          } else if (index == 2) {
-            _openWorkoutPage(context, const WorkoutHistoryScreen());
-          } else {
-            _showPendingFeature('This tab');
-          }
-        },
+       onTap: (index) {
+  if (index == 1) {
+    _openWorkoutPage(context, const AddWorkoutScreen());
+  } else if (index == 2) {
+    _openWorkoutPage(context, const WorkoutHistoryScreen());
+  } else if (index == 3) {
+    _openWorkoutPage(context, const BmiCalculatorScreen());
+  } else {
+    _showPendingFeature('This tab');
+  }
+},
       ),
       body: SafeArea(
         bottom: false,
