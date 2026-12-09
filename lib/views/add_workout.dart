@@ -7,6 +7,7 @@ import '../models/workout_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/bottom_navigation.dart';
+import 'profile.dart';
 
 class AddWorkoutScreen extends StatelessWidget {
   const AddWorkoutScreen({super.key});

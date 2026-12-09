@@ -20,6 +20,23 @@ class AuthController extends ChangeNotifier {
   bool get isRegistering => _isRegistering;
   bool get isSigningIn => _isSigningIn;
   bool get isBusy => _isRegistering || _isSigningIn || _isSigningOut;
+  String get profileEmail => _authService.currentUser?.email ?? '';
+
+  Future<String> readProfileName() {
+    return _authService.readProfileName();
+  }
+
+  Future<String?> saveProfileName(String name) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) return 'Enter your full name.';
+
+    try {
+      await _authService.saveProfileName(trimmedName);
+      return null;
+    } on FirebaseException {
+      return 'Could not save your name. Try again.';
+    }
+  }
 
   Future<String?> register({
     required String name,

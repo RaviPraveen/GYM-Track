@@ -62,6 +62,24 @@ class AuthService {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
 
+  Future<String> readProfileName() async {
+    final user = currentUser;
+    if (user == null) return '';
+
+    final name = await _profileService.readName(user.uid);
+    return name ?? user.displayName ?? '';
+  }
+
+  Future<void> saveProfileName(String name) async {
+    final user = currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw FirebaseAuthException(code: 'no-signed-in-user');
+    }
+
+    await _profileService.saveName(uid: user.uid, name: name, email: email);
+  }
+
   Future<void> signOut() {
     return _auth.signOut();
   }

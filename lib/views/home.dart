@@ -3,15 +3,16 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/workout_controller.dart';
-import '../widgets/app_message.dart';
+
 import '../widgets/bottom_navigation.dart';
+import '../widgets/delete_workout_dialog.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/workout_card.dart';
 import 'add_workout.dart';
-import 'workout_history.dart';
-import 'edit_workout.dart';
-import '../widgets/delete_workout_dialog.dart';
 import 'bmi_calculator.dart';
+import 'edit_workout.dart';
+import 'profile.dart';
+import 'workout_history.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -29,9 +30,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _showPendingFeature(String feature) {
-    showAppMessage('$feature will be connected next.');
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -43,17 +42,17 @@ class HomeScreen extends StatelessWidget {
       backgroundColor: const Color(0xFF101010),
       bottomNavigationBar: AppBottomNavigation(
         selectedIndex: 0,
-       onTap: (index) {
-  if (index == 1) {
-    _openWorkoutPage(context, const AddWorkoutScreen());
-  } else if (index == 2) {
-    _openWorkoutPage(context, const WorkoutHistoryScreen());
-  } else if (index == 3) {
-    _openWorkoutPage(context, const BmiCalculatorScreen());
-  } else {
-    _showPendingFeature('This tab');
-  }
-},
+        onTap: (index) {
+          if (index == 1) {
+            _openWorkoutPage(context, const AddWorkoutScreen());
+          } else if (index == 2) {
+            _openWorkoutPage(context, const WorkoutHistoryScreen());
+          } else if (index == 3) {
+            _openWorkoutPage(context, const BmiCalculatorScreen());
+          } else if (index == 4) {
+            _openWorkoutPage(context, const ProfileScreen());
+          }
+        },
       ),
       body: SafeArea(
         bottom: false,
@@ -163,9 +162,9 @@ class HomeScreen extends StatelessWidget {
                       key: ValueKey(workout.id),
                       workout: workout,
                       onEdit: () => _openWorkoutPage(
-  context,
-  EditWorkoutScreen(workout: workout),
-),
+                        context,
+                        EditWorkoutScreen(workout: workout),
+                      ),
                       onDelete: () => showDeleteWorkoutDialog(context, workout),
                     ),
                   ),

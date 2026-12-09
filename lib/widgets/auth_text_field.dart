@@ -7,6 +7,7 @@ class AuthTextField extends StatelessWidget {
     required this.hint,
     this.keyboardType = TextInputType.text,
     this.obscureText = false,
+    this.readOnly = false,
     this.validator,
     this.controller,
   });
@@ -15,6 +16,7 @@ class AuthTextField extends StatelessWidget {
   final String hint;
   final TextInputType keyboardType;
   final bool obscureText;
+  final bool readOnly;
   final FormFieldValidator<String>? validator;
   final TextEditingController? controller;
 
@@ -34,6 +36,7 @@ class AuthTextField extends StatelessWidget {
         TextFormField(
           keyboardType: keyboardType,
           obscureText: obscureText,
+          readOnly: readOnly,
           validator: validator,
           controller: controller,
           style: const TextStyle(color: Colors.white),
