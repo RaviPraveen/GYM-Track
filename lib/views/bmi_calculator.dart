@@ -6,6 +6,7 @@ import '../widgets/app_message.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/bottom_navigation.dart';
 import 'add_workout.dart';
+import 'profile.dart';
 import 'workout_history.dart';
 
 class BmiCalculatorScreen extends StatefulWidget {
@@ -84,7 +85,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     }
 
     if (index == 4) {
-      showAppMessage('Profile will be connected next.');
+      ProfileScreen.openFromTab(context);
       return;
     }
 
