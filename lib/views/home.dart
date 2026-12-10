@@ -11,7 +11,7 @@ import '../widgets/workout_card.dart';
 import 'add_workout.dart';
 import 'bmi_calculator.dart';
 import 'edit_workout.dart';
-import 'profile.dart';
+import 'progress_photos.dart';
 import 'workout_history.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -50,7 +50,7 @@ class HomeScreen extends StatelessWidget {
           } else if (index == 3) {
             _openWorkoutPage(context, const BmiCalculatorScreen());
           } else if (index == 4) {
-            _openWorkoutPage(context, const ProfileScreen());
+            _openWorkoutPage(context, const ProgressPhotosScreen());
           }
         },
       ),

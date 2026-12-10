@@ -7,7 +7,9 @@ import '../models/workout_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/bottom_navigation.dart';
-import 'profile.dart';
+import 'bmi_calculator.dart';
+import 'progress_photos.dart';
+import 'workout_history.dart';
 
 class AddWorkoutScreen extends StatelessWidget {
   const AddWorkoutScreen({super.key});
@@ -176,8 +178,22 @@ class _WorkoutFormScreenState extends State<WorkoutFormScreen> {
               onTap: (index) {
                 if (index == 0) {
                   _closeForm();
-                } else {
-                  showAppMessage('This tab will be connected next.');
+                } else if (index == 4) {
+                  ProgressPhotosScreen.openFromTab(context);
+                } else if (index == 2 || index == 3) {
+                  final workouts = context.read<WorkoutController>();
+                  final page = index == 2
+                      ? const WorkoutHistoryScreen()
+                      : const BmiCalculatorScreen();
+
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChangeNotifierProvider.value(
+                        value: workouts,
+                        child: page,
+                      ),
+                    ),
+                  );
                 }
               },
             ),

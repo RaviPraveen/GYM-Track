@@ -74,7 +74,7 @@ class AppBottomNavigation extends StatelessWidget {
               _buildItem(1, 'Add', 'add'),
               _buildItem(2, 'History', 'history'),
               _buildItem(3, 'BMI', 'bmi'),
-              _buildItem(4, 'Profile', 'profile'),
+              _buildItem(4, 'Photos', 'camera'),
             ],
           ),
         ),

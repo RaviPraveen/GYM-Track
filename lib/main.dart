@@ -2,12 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
+
 import 'controllers/auth_controller.dart';
+import 'controllers/workout_controller.dart';
 import 'firebase_options.dart';
 import 'views/home.dart';
-import 'views/login.dart';
-import 'controllers/workout_controller.dart';
-import 'package:toastification/toastification.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,18 +17,34 @@ Future<void> main() async {
   );
 
   runApp(
-    ChangeNotifierProvider(
+    Provider(
       create: (context) => AuthController(),
-       child: ToastificationWrapper(
-      child: const MyApp(),
-
-    ),
+      child: const ToastificationWrapper(child: MyApp()),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late Future<User> _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = context.read<AuthController>().startSession();
+  }
+
+  void _retry() {
+    setState(() {
+      _session = context.read<AuthController>().startSession();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,33 +53,47 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: StreamBuilder<User?>(
-        stream: context.read<AuthController>().authStateChanges,
+      home: FutureBuilder<User>(
+        future: _session,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Scaffold(
-              body: Center(child: Text('Could not check your sign-in status.')),
-            );
-          }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
             );
           }
 
-         final user = snapshot.data;
+          final user = snapshot.data;
+          if (user == null) {
+            final error = snapshot.error;
+            final message = error is FirebaseAuthException &&
+                    error.code == 'network-request-failed'
+                ? 'Connect to the internet to open GymTrack for the first time.'
+                : 'Could not open GymTrack. Please try again.';
 
-if (user == null) {
-  return const LoginScreen();
-}
+            return Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(message, textAlign: TextAlign.center),
+                      TextButton(
+                        onPressed: _retry,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
 
-return ChangeNotifierProvider(
-  key: ValueKey(user.uid),
-  create: (context) => WorkoutController(userId: user.uid),
-  child: const HomeScreen(),
-);
-
+          return ChangeNotifierProvider(
+            key: ValueKey(user.uid),
+            create: (context) => WorkoutController(userId: user.uid),
+            child: const HomeScreen(),
+          );
         },
       ),
     );

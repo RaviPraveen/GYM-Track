@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/workout_controller.dart';
-import '../widgets/app_message.dart';
 import '../widgets/bottom_navigation.dart';
+import '../widgets/delete_workout_dialog.dart';
 import '../widgets/workout_card.dart';
 import 'add_workout.dart';
+import 'bmi_calculator.dart';
 import 'edit_workout.dart';
-import '../widgets/delete_workout_dialog.dart';
+import 'progress_photos.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
@@ -29,19 +30,22 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   void _onTabTap(int index) {
     if (index == 0) {
       Navigator.of(context).pop();
-    } else if (index == 1) {
+    } else if (index == 4) {
+      ProgressPhotosScreen.openFromTab(context);
+    } else if (index == 1 || index == 3) {
       final workouts = context.read<WorkoutController>();
+      final page = index == 1
+          ? const AddWorkoutScreen()
+          : const BmiCalculatorScreen();
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => ChangeNotifierProvider.value(
             value: workouts,
-            child: const AddWorkoutScreen(),
+            child: page,
           ),
         ),
       );
-    } else {
-      showAppMessage('This tab will be connected next.');
     }
   }
 
