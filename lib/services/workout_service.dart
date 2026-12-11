@@ -10,28 +10,65 @@ class WorkoutService {
     required int sets,
     required double weight,
     required DateTime date,
-  }) async {
-    await FirebaseFirestore.instance.collection('workouts').add({
+    required void Function() onSavedLocally,
+  }) {
+    final document = FirebaseFirestore.instance.collection('workouts').doc();
+    final data = {
       'userId': userId,
       'exerciseName': exerciseName,
       'muscleGroup': muscleGroup,
       'sets': sets,
       'weight': weight,
       'date': Timestamp.fromDate(date),
-    });
+    };
+    return _saveWorkout(document, data, onSavedLocally);
   }
 
-  Future<void> updateWorkout(WorkoutModel workout) {
-    return FirebaseFirestore.instance
+  Future<void> updateWorkout(
+    WorkoutModel workout, {
+    required void Function() onSavedLocally,
+  }) {
+    final document = FirebaseFirestore.instance
         .collection('workouts')
-        .doc(workout.id)
-        .update({
-          'exerciseName': workout.exerciseName,
-          'muscleGroup': workout.muscleGroup,
-          'sets': workout.sets,
-          'weight': workout.weight,
-          'date': Timestamp.fromDate(workout.date),
+        .doc(workout.id);
+    final data = {
+      'exerciseName': workout.exerciseName,
+      'muscleGroup': workout.muscleGroup,
+      'sets': workout.sets,
+      'weight': workout.weight,
+      'date': Timestamp.fromDate(workout.date),
+    };
+    return _saveWorkout(document, data, onSavedLocally, editing: true);
+  }
+
+  Future<void> _saveWorkout(
+    DocumentReference<Map<String, dynamic>> document,
+    Map<String, Object> data,
+    void Function() onSavedLocally, {
+    bool editing = false,
+  }) async {
+    final localSave = document
+        .snapshots(includeMetadataChanges: true)
+        .where((snapshot) {
+          final savedData = snapshot.data();
+          return snapshot.metadata.hasPendingWrites &&
+              savedData != null &&
+              data.entries.every((entry) => savedData[entry.key] == entry.value);
+        })
+        .take(1)
+        .listen((_) => onSavedLocally(), onError: (Object _) {
+          // The write itself reports save errors to the form.
         });
+
+    try {
+      if (editing) {
+        await document.update(data);
+      } else {
+        await document.set(data);
+      }
+    } finally {
+      await localSave.cancel();
+    }
   }
 
   Future<void> deleteWorkout(String workoutId) {
@@ -45,7 +82,7 @@ class WorkoutService {
     return FirebaseFirestore.instance
         .collection('workouts')
         .where('userId', isEqualTo: userId)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .map((snapshot) {
           final workouts = <WorkoutModel>[];
 
@@ -60,6 +97,7 @@ class WorkoutService {
                 sets: data['sets'] as int,
                 weight: (data['weight'] as num).toDouble(),
                 date: (data['date'] as Timestamp).toDate(),
+                hasPendingWrites: document.metadata.hasPendingWrites,
               ),
             );
           }

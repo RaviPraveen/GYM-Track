@@ -7,6 +7,7 @@ class WorkoutModel {
     required this.sets,
     required this.weight,
     required this.date,
+    this.hasPendingWrites = false,
   });
 
   final String id;
@@ -16,4 +17,5 @@ class WorkoutModel {
   final int sets;
   final double weight;
   final DateTime date;
+  final bool hasPendingWrites;
 }

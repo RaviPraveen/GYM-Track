@@ -36,6 +36,7 @@ class WorkoutController extends ChangeNotifier {
     required int sets,
     required double weight,
     required DateTime date,
+    required VoidCallback onSavedLocally,
   }) {
     return _service.addWorkout(
       userId: userId,
@@ -44,6 +45,7 @@ class WorkoutController extends ChangeNotifier {
       sets: sets,
       weight: weight,
       date: date,
+      onSavedLocally: onSavedLocally,
     );
   }
 
@@ -54,6 +56,7 @@ class WorkoutController extends ChangeNotifier {
     required int sets,
     required double weight,
     required DateTime date,
+    required VoidCallback onSavedLocally,
   }) {
     return _service.updateWorkout(
       WorkoutModel(
@@ -65,6 +68,7 @@ class WorkoutController extends ChangeNotifier {
         weight: weight,
         date: date,
       ),
+      onSavedLocally: onSavedLocally,
     );
   }
 

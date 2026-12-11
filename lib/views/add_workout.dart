@@ -114,6 +114,15 @@ class _WorkoutFormScreenState extends State<WorkoutFormScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
 
+    var closedAfterLocalSave = false;
+
+    void onSavedLocally() {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      closedAfterLocalSave = true;
+      _closeForm();
+      showAppMessage('Workout saved on this device.');
+    }
+
     try {
       if (original == null) {
         await controller.addWorkout(
@@ -122,6 +131,7 @@ class _WorkoutFormScreenState extends State<WorkoutFormScreen> {
           sets: sets,
           weight: weight,
           date: _workoutDate,
+          onSavedLocally: onSavedLocally,
         );
       } else {
         await controller.updateWorkout(
@@ -131,16 +141,21 @@ class _WorkoutFormScreenState extends State<WorkoutFormScreen> {
           sets: sets,
           weight: weight,
           date: _workoutDate,
+          onSavedLocally: onSavedLocally,
         );
       }
     } catch (_) {
+      if (closedAfterLocalSave) {
+        showAppMessage('Could not sync the workout.', isError: true);
+        return;
+      }
       if (!mounted) return;
       setState(() => _saving = false);
       showAppMessage('Could not save the workout. Try again.', isError: true);
       return;
     }
 
-    if (!mounted) return;
+    if (!mounted || closedAfterLocalSave) return;
     _closeForm();
     showAppMessage(original == null ? 'Workout saved.' : 'Workout updated.');
   }
@@ -176,6 +191,7 @@ class _WorkoutFormScreenState extends State<WorkoutFormScreen> {
           : AppBottomNavigation(
               selectedIndex: 1,
               onTap: (index) {
+                if (_saving) return;
                 if (index == 0) {
                   _closeForm();
                 } else if (index == 4) {

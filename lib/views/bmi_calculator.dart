@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../controllers/workout_controller.dart';
 import '../widgets/app_message.dart';
@@ -20,12 +21,39 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   static const _background = Color(0xFF101010);
   static const _gold = Color(0xFFE4B84C);
   static const _muted = Color(0xFFA5A5A5);
+  static const _savedBmiKey = 'last_bmi_result';
 
   final _formKey = GlobalKey<FormState>();
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
+  final _preferences = SharedPreferencesAsync();
 
   double? _bmi;
+  bool _busy = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBmi();
+  }
+
+  Future<void> _loadBmi() async {
+    try {
+      final saved = await _preferences.getStringList(_savedBmiKey);
+      if (!mounted || saved == null || saved.length != 3) return;
+
+      final result = double.tryParse(saved[2]);
+      if (result == null || !result.isFinite || result <= 0) return;
+
+      _heightController.text = saved[0];
+      _weightController.text = saved[1];
+      _bmi = result;
+    } catch (_) {
+      if (mounted) showAppMessage('Could not load the saved BMI.', isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -43,14 +71,17 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     return null;
   }
 
-  void _calculateBmi() {
+  Future<void> _calculateBmi() async {
+    if (_busy) return;
     if (!_formKey.currentState!.validate()) {
       setState(() => _bmi = null);
       return;
     }
 
-    final heightInMetres = double.parse(_heightController.text.trim()) / 100;
-    final weightInKg = double.parse(_weightController.text.trim());
+    final height = _heightController.text.trim();
+    final weight = _weightController.text.trim();
+    final heightInMetres = double.parse(height) / 100;
+    final weightInKg = double.parse(weight);
     final result = weightInKg / (heightInMetres * heightInMetres);
 
     if (!result.isFinite || result <= 0) {
@@ -60,7 +91,18 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     }
 
     FocusScope.of(context).unfocus();
-    setState(() => _bmi = result);
+    setState(() {
+      _bmi = result;
+      _busy = true;
+    });
+
+    try {
+      await _preferences.setStringList(_savedBmiKey, [height, weight, '$result']);
+    } catch (_) {
+      if (mounted) showAppMessage('Could not save the BMI result.', isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   String _category(double bmi) {
@@ -70,15 +112,28 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     return 'Obesity range';
   }
 
-  void _reset() {
-    _formKey.currentState!.reset();
-    _heightController.clear();
-    _weightController.clear();
+  Future<void> _reset() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
-    setState(() => _bmi = null);
+    setState(() => _busy = true);
+
+    try {
+      await _preferences.remove(_savedBmiKey);
+      if (!mounted) return;
+
+      _formKey.currentState!.reset();
+      _heightController.clear();
+      _weightController.clear();
+      _bmi = null;
+    } catch (_) {
+      if (mounted) showAppMessage('Could not clear the saved BMI.', isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _onTabTap(int index) {
+    if (_busy) return;
     if (index == 0) {
       Navigator.of(context).pop();
       return;
@@ -143,6 +198,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
                   label: 'Height (cm)',
                   hint: 'e.g. 175',
                   controller: _heightController,
+                  readOnly: _busy,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -153,6 +209,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
                   label: 'Weight (kg)',
                   hint: 'e.g. 70',
                   controller: _weightController,
+                  readOnly: _busy,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -160,7 +217,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: _calculateBmi,
+                  onPressed: _busy ? null : _calculateBmi,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _gold,
                     foregroundColor: Colors.black,
@@ -220,7 +277,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
                 const SizedBox(height: 16),
                 Center(
                   child: TextButton(
-                    onPressed: _reset,
+                    onPressed: _busy ? null : _reset,
                     style: TextButton.styleFrom(foregroundColor: _gold),
                     child: const Text(
                       'Reset',

@@ -70,6 +70,13 @@ class WorkoutCard extends StatelessWidget {
                     height: 14 / 12,
                   ),
                 ),
+                if (workout.hasPendingWrites) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Pending sync',
+                    style: TextStyle(color: Color(0xFFE4B84C), fontSize: 12),
+                  ),
+                ],
               ],
             ),
           ),
