@@ -8,6 +8,7 @@ import 'controllers/auth_controller.dart';
 import 'controllers/workout_controller.dart';
 import 'firebase_options.dart';
 import 'views/home.dart';
+import 'views/welcome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,15 +33,9 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  late Future<User> _session;
+  Future<User>? _session;
 
-  @override
-  void initState() {
-    super.initState();
-    _session = context.read<AuthController>().startSession();
-  }
-
-  void _retry() {
+  void _startSession() {
     setState(() {
       _session = context.read<AuthController>().startSession();
     });
@@ -56,6 +51,10 @@ class _MyAppState extends State<MyApp> {
       home: FutureBuilder<User>(
         future: _session,
         builder: (context, snapshot) {
+          if (_session == null) {
+            return WelcomeScreen(onGetStarted: _startSession);
+          }
+
           if (snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
@@ -79,7 +78,7 @@ class _MyAppState extends State<MyApp> {
                     children: [
                       Text(message, textAlign: TextAlign.center),
                       TextButton(
-                        onPressed: _retry,
+                        onPressed: _startSession,
                         child: const Text('Retry'),
                       ),
                     ],
